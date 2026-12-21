@@ -1,0 +1,24 @@
+{
+  "policy_id": "social_share",
+  "name": "社交分享均衡模式",
+  "description": "兼顾社交平台发布画质与核心隐私防护，人脸与车牌消除、地标与门牌适度光学虚化。",
+  "risk_threshold": 0.45,
+  "geo_risk_threshold": 0.55,
+  "min_ssim": 0.85,
+  "min_background_ssim": 0.92,
+  "max_rounds": 3,
+  "blur_strength": 1.0,
+  "dilation_px": 8,
+  "min_crop_area_ratio": 0.6,
+  "category_actions": {
+    "face": "optical_blur",
+    "license_plate": "lama_inpaint",
+    "house_number": "lama_inpaint",
+    "badge_id": "lama_inpaint",
+    "landmark": "optical_blur",
+    "document_text": "lama_inpaint",
+    "screen_info": "optical_blur",
+    "reflection": "optical_blur",
+    "other": "optical_blur"
+  }
+}

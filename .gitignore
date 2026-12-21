@@ -1,0 +1,17 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+models_cache/
+evals/outputs/
+*.pt
+*.pth
+.coverage
+htmlcov/
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+*.iml
+.idea/

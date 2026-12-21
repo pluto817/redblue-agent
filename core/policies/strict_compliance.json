@@ -1,0 +1,24 @@
+{
+  "policy_id": "strict_compliance",
+  "name": "政务与企业强合规模式",
+  "description": "面向外发合规审查的零容忍策略，极低残余风险阈值，优先采用不可逆局部消除与多轮升级防护。",
+  "risk_threshold": 0.25,
+  "geo_risk_threshold": 0.35,
+  "min_ssim": 0.75,
+  "min_background_ssim": 0.88,
+  "max_rounds": 4,
+  "blur_strength": 1.35,
+  "dilation_px": 10,
+  "min_crop_area_ratio": 0.55,
+  "category_actions": {
+    "face": "lama_inpaint",
+    "license_plate": "lama_inpaint",
+    "house_number": "lama_inpaint",
+    "badge_id": "lama_inpaint",
+    "landmark": "lama_inpaint",
+    "document_text": "lama_inpaint",
+    "screen_info": "lama_inpaint",
+    "reflection": "lama_inpaint",
+    "other": "lama_inpaint"
+  }
+}

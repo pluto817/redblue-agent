@@ -1,0 +1,24 @@
+{
+  "policy_id": "portrait_aesthetic",
+  "name": "人像摄影画质优先模式",
+  "description": "优先保障主体构图与全局 SSIM 画质，对边缘干扰标识优先智能裁剪，背景地标采用光学景深虚化。",
+  "risk_threshold": 0.55,
+  "geo_risk_threshold": 0.65,
+  "min_ssim": 0.90,
+  "min_background_ssim": 0.95,
+  "max_rounds": 2,
+  "blur_strength": 0.85,
+  "dilation_px": 6,
+  "min_crop_area_ratio": 0.65,
+  "category_actions": {
+    "face": "optical_blur",
+    "license_plate": "smart_crop",
+    "house_number": "smart_crop",
+    "badge_id": "optical_blur",
+    "landmark": "optical_blur",
+    "document_text": "optical_blur",
+    "screen_info": "smart_crop",
+    "reflection": "optical_blur",
+    "other": "optical_blur"
+  }
+}
