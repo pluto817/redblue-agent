@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from PIL import Image
 
+from blue_team.vlog_composer import compose_travel_vlog
 from core.adversarial_graph import AdversarialOrchestrator
 from core.config import get_settings
 from core.policy_loader import list_policies, load_policy
@@ -218,6 +219,81 @@ def create_app(
                 "X-Accel-Buffering": "no",
             },
         )
+
+    @application.post("/api/v1/vlog/compose")
+    async def compose_vlog(
+        files: List[UploadFile] = File(...),
+        theme: str = Form("城市漫游与生活记录"),
+        policy_id: str = Form("social_share"),
+        mock_vlm: bool = Form(False),
+        fallback_models: bool = Form(False),
+    ) -> Dict[str, Any]:
+        """Sanitize multiple travel/lifestyle photos via Red-Blue loop and compose a disclosed MP4 Vlog."""
+        try:
+            load_policy(policy_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if not files or len(files) > 8:
+            raise HTTPException(status_code=400, detail="Please upload 1 to 8 images for Vlog composition.")
+
+        pil_images: List[Image.Image] = []
+        for idx, up in enumerate(files):
+            raw = await up.read()
+            if not raw:
+                continue
+            try:
+                pil_images.append(Image.open(io.BytesIO(raw)).convert("RGB"))
+            except Exception as exc:
+                raise HTTPException(status_code=400, detail=f"Invalid image at index {idx}: {exc}") from exc
+        if not pil_images:
+            raise HTTPException(status_code=400, detail="No valid images uploaded.")
+
+        session_id = f"vlog_{uuid.uuid4().hex[:10]}"
+        session_dir = application.state.sessions_dir / session_id
+        session_dir.mkdir(parents=True, exist_ok=True)
+        orchestrator = _get_orchestrator(mock_vlm=mock_vlm, fallback_models=fallback_models)
+
+        def _run_pipeline() -> Dict[str, Any]:
+            sanitized_pils: List[Image.Image] = []
+            recipes_summary: List[str] = []
+            avg_ssim_bg: List[float] = []
+            for idx, img in enumerate(pil_images):
+                clip_dir = session_dir / f"clip_{idx + 1}"
+                res = orchestrator.run(
+                    image=img,
+                    image_id=f"clip_{idx + 1}",
+                    policy_id=policy_id,
+                    output_dir=clip_dir,
+                    session_id=f"{session_id}_c{idx + 1}",
+                )
+                san_path = Path(res.artifacts.get("final_sanitized", ""))
+                sanitized_pils.append(Image.open(san_path).convert("RGB") if san_path.is_file() else img)
+                if res.final_quality is not None:
+                    avg_ssim_bg.append(res.final_quality.ssim_background)
+                ops = sorted({s.action for s in res.edit_recipe})
+                recipes_summary.append(
+                    f"画面 {idx + 1}：风险 {res.initial_risk_score:.2f}→{res.final_risk_score:.2f}，算子={','.join(ops) or '无修改'}"
+                )
+
+            mean_bg = sum(avg_ssim_bg) / len(avg_ssim_bg) if avg_ssim_bg else 1.0
+            disclosure = [
+                f"红蓝净化校验：策略={policy_id}，平均背景画质 SSIM={mean_bg:.4f}",
+                *recipes_summary[:2],
+            ]
+            video_path = session_dir / "travel_vlog.mp4"
+            meta = compose_travel_vlog(
+                images=sanitized_pils,
+                output_path=video_path,
+                theme=theme,
+                disclosure_lines=disclosure,
+                use_mock_captions=mock_vlm or application.state.default_use_mock,
+            )
+            meta["session_id"] = session_id
+            meta["video_url"] = f"/api/v1/sessions/{session_id}/artifacts/{video_path.name}"
+            meta["per_clip_disclosure"] = recipes_summary
+            return meta
+
+        return await asyncio.to_thread(_run_pipeline)
 
     @application.get("/api/v1/sessions/{session_id}/artifacts/{filename}")
     def get_artifact(session_id: str, filename: str) -> FileResponse:

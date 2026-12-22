@@ -1,7 +1,7 @@
 {
   "policy_id": "strict_compliance",
-  "name": "政务与企业强合规模式",
-  "description": "面向外发合规审查的零容忍策略，极低残余风险阈值，优先采用不可逆局部消除与多轮升级防护。",
+  "name": "公开广场净界模式",
+  "description": "面向小红书/B站等公开发布场景的零残余策略，极低风险阈值，优先采用不可逆无痕消除与多轮升级防护。",
   "risk_threshold": 0.25,
   "geo_risk_threshold": 0.35,
   "min_ssim": 0.75,

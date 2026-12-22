@@ -316,3 +316,41 @@ def test_hierarchical_judge_edit_recipe_and_prompt_injection_guard() -> None:
     assert result.vlm_calls >= 1
     # Even under injection, privacy defense must still reduce risk
     assert result.final_risk_score < result.initial_risk_score
+
+
+def test_travel_vlog_compose_endpoint_and_disclosure(tmp_path: Path) -> None:
+    app = create_app(
+        sessions_dir=tmp_path / "sessions",
+        default_use_mock=True,
+        default_fallback_models=True,
+    )
+    client = TestClient(app)
+
+    buf1, buf2 = io.BytesIO(), io.BytesIO()
+    _make_sample_pil().save(buf1, format="PNG")
+    _make_sample_pil().save(buf2, format="PNG")
+
+    resp = client.post(
+        "/api/v1/vlog/compose",
+        files=[
+            ("files", ("trip_1.png", buf1.getvalue(), "image/png")),
+            ("files", ("trip_2.png", buf2.getvalue(), "image/png")),
+        ],
+        data={
+            "theme": "周末城市漫游与咖啡探店",
+            "policy_id": "social_share",
+            "mock_vlm": "true",
+            "fallback_models": "true",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["num_clips"] == 2
+    assert len(data["captions"]) == 2
+    assert data["duration_sec"] > 2.0
+    assert "video_url" in data
+    assert len(data["per_clip_disclosure"]) == 2
+
+    vid_resp = client.get(data["video_url"])
+    assert vid_resp.status_code == 200
+    assert len(vid_resp.content) > 1000

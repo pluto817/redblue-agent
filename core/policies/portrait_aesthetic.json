@@ -1,7 +1,7 @@
 {
   "policy_id": "portrait_aesthetic",
-  "name": "人像摄影画质优先模式",
-  "description": "优先保障主体构图与全局 SSIM 画质，对边缘干扰标识优先智能裁剪，背景地标采用光学景深虚化。",
+  "name": "人像氛围优先模式",
+  "description": "面向旅拍与探店人像打卡，优先保障主体构图与单反级景深氛围，边缘干扰标识智能裁剪。",
   "risk_threshold": 0.55,
   "geo_risk_threshold": 0.65,
   "min_ssim": 0.90,

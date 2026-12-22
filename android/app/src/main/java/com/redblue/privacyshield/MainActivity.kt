@@ -202,7 +202,7 @@ private fun PrivacyShieldScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "视觉隐私红蓝护盾",
+                            text = "净影随行",
                             color = Color.White,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
@@ -420,14 +420,14 @@ private fun PrivacyShieldScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "相册分享拦截 · 红蓝对抗视觉脱敏",
+                        text = "旅拍相册拦截 · 红蓝无痕净图与安心分享",
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "在系统相册或社交 App 点击“分享”并选择“隐私脱敏后分享”，即可自动拦截并启动 EXIF 剥离、端侧初筛与云端红蓝对抗；或点击上方按钮直接体验。",
+                        text = "在旅行、探店或校园活动后，从系统相册点“分享”选择“净影随行 · 安心分享”，自动完成 EXIF 剥离、端侧初筛与红蓝无痕净图，保留氛围画质并附带 AI 改编透明说明。",
                         color = Color(0xFF94A3B8),
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
