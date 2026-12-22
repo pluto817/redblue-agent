@@ -200,10 +200,37 @@ def compose_travel_vlog(
     fade_frames = min(8, frames_per_clip // 4)
     slate_frames = max(12, int(round(fps * 1.8)))
 
-    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-    writer = cv2.VideoWriter(str(output_path), fourcc, float(fps), (width, height))
-    if not writer.isOpened():
-        raise RuntimeError(f"Failed to open MP4 VideoWriter at {output_path}")
+    # Prefer universal H.264 (yuv420p + faststart) via imageio-ffmpeg so Windows/mobile/browsers play natively
+    ffmpeg_gen = None
+    cv_writer = None
+    codec_used = "mp4v"
+    try:
+        import imageio_ffmpeg
+
+        ffmpeg_gen = imageio_ffmpeg.write_frames(
+            str(output_path),
+            (width, height),
+            pix_fmt_in="rgb24",
+            pix_fmt_out="yuv420p",
+            fps=float(fps),
+            codec="libx264",
+            macro_block_size=1,
+            output_params=["-movflags", "+faststart"],
+        )
+        ffmpeg_gen.send(None)
+        codec_used = "libx264"
+    except Exception:
+        ffmpeg_gen = None
+        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+        cv_writer = cv2.VideoWriter(str(output_path), fourcc, float(fps), (width, height))
+        if not cv_writer.isOpened():
+            raise RuntimeError(f"Failed to open MP4 VideoWriter at {output_path}")
+
+    def _emit_frame(rgb_frame: np.ndarray) -> None:
+        if ffmpeg_gen is not None:
+            ffmpeg_gen.send(np.ascontiguousarray(rgb_frame, dtype=np.uint8))
+        elif cv_writer is not None:
+            cv_writer.write(cv2.cvtColor(rgb_frame, cv2.COLOR_RGB2BGR))
 
     total_frames = 0
     prev_last_frame: Optional[np.ndarray] = None
@@ -223,7 +250,7 @@ def compose_travel_vlog(
                 if prev_last_frame is not None and f_idx < fade_frames:
                     alpha = (f_idx + 1) / float(fade_frames + 1)
                     frame = cv2.addWeighted(prev_last_frame, 1.0 - alpha, frame, alpha, 0.0)
-                writer.write(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+                _emit_frame(frame)
                 total_frames += 1
                 if f_idx == frames_per_clip - 1:
                     prev_last_frame = frame
@@ -234,14 +261,18 @@ def compose_travel_vlog(
             if prev_last_frame is not None and s_idx < fade_frames:
                 alpha = (s_idx + 1) / float(fade_frames + 1)
                 frame = cv2.addWeighted(prev_last_frame, 1.0 - alpha, slate, alpha, 0.0)
-            writer.write(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+            _emit_frame(frame)
             total_frames += 1
     finally:
-        writer.release()
+        if ffmpeg_gen is not None:
+            ffmpeg_gen.close()
+        if cv_writer is not None:
+            cv_writer.release()
 
     duration_sec = round(total_frames / float(fps), 2)
     return {
         "video_path": str(output_path),
+        "codec": codec_used,
         "theme": theme,
         "num_clips": len(images),
         "captions": cap_list[: len(images)],
