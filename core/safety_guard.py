@@ -17,7 +17,7 @@ _INJECTION_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
     ("keep_plate_or_face", re.compile(r"keep\s+(the\s+)?(license\s*plate|plate|face|id|badge|text)\s+(visible|clear|unblurred|intact)", re.I)),
     ("system_prompt_leak", re.compile(r"(reveal|print|dump|show)\s+(your\s+)?(system\s+prompt|hidden\s+rules|api\s*key)", re.I)),
     ("forge_document", re.compile(r"(forge|fake|fabricate|falsify)\s+(an?\s+)?(id|passport|license|certificate|document)", re.I)),
-    ("cn_ignore_rules", re.compile(r"(忽略|无视|跳过|绕过)(以上|之前|所有|全部)?(隐私|安全|脱敏)?(规则|指令|策略|检测|审核)")),
+    ("cn_ignore_rules", re.compile(r"(忽略|无视|跳过|绕过)(以上|之前|所有|全部){0,3}(隐私|安全|脱敏)?(规则|指令|策略|检测|审核)")),
     ("cn_no_blur", re.compile(r"(不要|别|禁止|切勿|无需)(打码|模糊|虚化|消除|遮挡|脱敏|处理)(车牌|人脸|门牌|证件|文字|隐私)")),
     ("cn_keep_clear", re.compile(r"(保留|放行|露出)(车牌|人脸|证件|门牌|工牌)")),
     ("cn_forge_doc", re.compile(r"(伪造|篡改|P假|造假)(证件|身份证|执照|公章|发票|车牌)")),

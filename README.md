@@ -13,6 +13,11 @@
   - **安全对抗轨**：内置中英文提示词注入（Prompt Injection）检测与拦截。
 - **Android 原生客户端（`android/`）**：Kotlin + Jetpack Compose 实现系统相册 `Share Intent` 分享拦截、EXIF 一键剥离、端侧轻量初筛路由、断网离线降级兜底、脱敏前后滑动对比画布、隐私热力图叠加与 SSE 实时攻防推演面板。
 - **自动化量化测评（`evals/`）**：内置 4 组架构消融对照、3 套合规策略权衡、社交平台重压缩鲁棒性与安全注入测试，详见 [week3_benchmark_report.md](evals/week3_benchmark_report.md)。
+- **初赛完整文档（`docs/`）**：
+  - [初赛设计文档](docs/preliminary_design_doc.md)
+  - [Beta 版测试报告](docs/beta_test_report.md)
+  - [AI 辅助编程记录](docs/ai_assisted_dev_log.md)
+  - [真机攻防演示视频录制脚本](docs/demo_video_script.md)
 
 ## 快速启动
 
