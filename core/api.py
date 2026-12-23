@@ -227,6 +227,10 @@ def create_app(
         policy_id: str = Form("social_share"),
         mock_vlm: bool = Form(False),
         fallback_models: bool = Form(False),
+        enable_parallax_25d: bool = Form(True),
+        release_mode: str = Form("public"),
+        route_stops: str = Form("老城街巷,街角咖啡馆,河畔日落"),
+        companion_policies_json: str = Form(""),
     ) -> Dict[str, Any]:
         """Sanitize multiple travel/lifestyle photos via Red-Blue loop and compose a disclosed MP4 Vlog."""
         try:
@@ -280,6 +284,16 @@ def create_app(
                 f"红蓝净化校验：策略={policy_id}，平均背景画质 SSIM={mean_bg:.4f}",
                 *recipes_summary[:2],
             ]
+            stops_list = [s.strip() for s in route_stops.split(",") if s.strip()]
+            comp_policies: Optional[Dict[str, str]] = None
+            if companion_policies_json.strip():
+                try:
+                    parsed_cp = json.loads(companion_policies_json)
+                    if isinstance(parsed_cp, dict):
+                        comp_policies = {str(k): str(v) for k, v in parsed_cp.items()}
+                except Exception:
+                    comp_policies = None
+
             video_path = session_dir / "travel_vlog.mp4"
             meta = compose_travel_vlog(
                 images=sanitized_pils,
@@ -287,6 +301,11 @@ def create_app(
                 theme=theme,
                 disclosure_lines=disclosure,
                 use_mock_captions=mock_vlm or application.state.default_use_mock,
+                enable_parallax_25d=enable_parallax_25d,
+                route_stops=stops_list,
+                companion_policies=comp_policies,
+                release_mode=release_mode,
+                enable_aesthetic_critic=True,
             )
             meta["session_id"] = session_id
             meta["video_url"] = f"/api/v1/sessions/{session_id}/artifacts/{video_path.name}"

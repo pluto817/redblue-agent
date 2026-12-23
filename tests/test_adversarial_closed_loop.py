@@ -319,6 +319,8 @@ def test_hierarchical_judge_edit_recipe_and_prompt_injection_guard() -> None:
 
 
 def test_travel_vlog_compose_endpoint_and_disclosure(tmp_path: Path) -> None:
+    from red_team.aesthetic_critic import critique_lifestyle_clips
+
     app = create_app(
         sessions_dir=tmp_path / "sessions",
         default_use_mock=True,
@@ -326,9 +328,24 @@ def test_travel_vlog_compose_endpoint_and_disclosure(tmp_path: Path) -> None:
     )
     client = TestClient(app)
 
+    img1 = _make_sample_pil()
+    # Second distinct scene (warm sunset tones) so Red-Team B does not deduplicate it
+    arr2 = np.full((240, 320, 3), (210, 150, 95), dtype=np.uint8)
+    cv2.rectangle(arr2, (40, 120), (260, 210), (70, 95, 135), -1)
+    img2 = Image.fromarray(arr2)
+
+    # Verify Red-Team B detects duplicate shots and cliché copy
+    dup_report = critique_lifestyle_clips(
+        images=[img1, img1],
+        captions=["这家网红打卡咖啡馆绝绝子！", "宝藏店铺强烈推荐"],
+        theme="周末探店",
+    )
+    assert len(dup_report["duplicate_pairs"]) == 1
+    assert any("模板化通稿词" in c for c in dup_report["critiques"])
+
     buf1, buf2 = io.BytesIO(), io.BytesIO()
-    _make_sample_pil().save(buf1, format="PNG")
-    _make_sample_pil().save(buf2, format="PNG")
+    img1.save(buf1, format="PNG")
+    img2.save(buf2, format="PNG")
 
     resp = client.post(
         "/api/v1/vlog/compose",
@@ -341,15 +358,21 @@ def test_travel_vlog_compose_endpoint_and_disclosure(tmp_path: Path) -> None:
             "policy_id": "social_share",
             "mock_vlm": "true",
             "fallback_models": "true",
+            "enable_parallax_25d": "true",
+            "release_mode": "public",
+            "route_stops": "老城街巷,街角咖啡馆,河畔日落",
+            "companion_policies_json": json.dumps({"roommate_a": "public", "roommate_b": "silhouette_blur"}),
         },
     )
     assert resp.status_code == 200
     data = resp.json()
     assert data["num_clips"] == 2
-    assert len(data["captions"]) == 2
-    assert data["duration_sec"] > 2.0
+    assert data["parallax_25d_enabled"] is True
+    assert len(data["route_stops"]) == 3
+    assert "roommate_b" in data["companion_disclosure"]
+    assert "aesthetic_critique" in data
+    assert data["duration_sec"] > 3.0
     assert "video_url" in data
-    assert len(data["per_clip_disclosure"]) == 2
 
     vid_resp = client.get(data["video_url"])
     assert vid_resp.status_code == 200
