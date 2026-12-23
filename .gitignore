@@ -16,3 +16,4 @@ android/build/
 *.iml
 .idea/
 dist/
+.agents/
